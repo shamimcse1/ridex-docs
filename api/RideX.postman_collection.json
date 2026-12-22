@@ -402,7 +402,7 @@
                                 "send"
                             ]
                         },
-                        "description": "Texts a sign-in or phone-change code and returns its lifetime; refused when sign-in runs on Firebase Phone Auth instead.\n\n- `country_code` **required** · string, regex:/^\\+\\d{1,4}$/\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `purpose` · in:\"login\",\"change_phone\"",
+                        "description": "Texts a sign-in or phone-change code and returns its lifetime; refused when sign-in runs on Firebase Phone Auth instead.\n\n- `country_code` **required** · string, callingcode\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `purpose` · in:\"login\",\"change_phone\"",
                         "auth": {
                             "type": "noauth"
                         },
@@ -442,7 +442,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Checks the texted code, then signs in or creates the account; wrong, expired or over-tried codes and blocked accounts are refused.\n\n- `country_code` **required** · string, regex:/^\\+\\d{1,4}$/\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `code` **required** · string, regex:/^\\d{4,8}$/",
+                        "description": "Checks the texted code, then signs in or creates the account; wrong, expired or over-tried codes and blocked accounts are refused.\n\n- `country_code` **required** · string, callingcode\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `code` **required** · string, regex:/^\\d{4,8}$/",
                         "auth": {
                             "type": "noauth"
                         },
@@ -481,7 +481,7 @@
                                 "firebase"
                             ]
                         },
-                        "description": "Signs in or signs up with a Firebase Phone Auth ID token; refuses a phone number that differs from the one Firebase verified.\n\n- `country_code` **required** · string, regex:/^\\+\\d{1,4}$/\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `id_token` **required** · string, max:4096",
+                        "description": "Signs in or signs up with a Firebase Phone Auth ID token; refuses a phone number that differs from the one Firebase verified.\n\n- `country_code` **required** · string, callingcode\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `id_token` **required** · string, max:4096",
                         "auth": {
                             "type": "noauth"
                         },
@@ -520,13 +520,13 @@
                                 "social"
                             ]
                         },
-                        "description": "Google or Apple sign-in: verifies the ID token, then signs in, links by email or creates the account; 403 when that provider is off.\n\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `provider` **required** · in:\"google\",\"apple\"\n- `id_token` **required** · string, max:4096\n- `name` · string, max:100",
+                        "description": "Google or Apple sign-in: verifies the ID token, then signs in, links by email or creates the account; 403 when that provider is off.\n\n- `user_type` **required** · in:\"rider\",\"driver\"\n- `referral_code` · string, max:20, exists:users,referral_code,user_type,\"NULL\",deleted_at,\"NULL\"\n- `fcm_token` · string, max:255\n- `device_type` · in:\"android\",\"ios\"\n- `device_name` · string, max:100\n- `app_version` · string, max:20\n- `provider` **required** · in:\"google\",\"apple\"\n- `id_token` **required** · string, max:4096\n- `nonce` · string, max:255\n- `name` · string, max:100",
                         "auth": {
                             "type": "noauth"
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"user_type\": \"rider\",\n    \"referral_code\": \"\",\n    \"fcm_token\": \"\",\n    \"device_type\": \"android\",\n    \"device_name\": \"\",\n    \"app_version\": \"\",\n    \"provider\": \"google\",\n    \"id_token\": \"\",\n    \"name\": \"\"\n}",
+                            "raw": "{\n    \"user_type\": \"rider\",\n    \"referral_code\": \"\",\n    \"fcm_token\": \"\",\n    \"device_type\": \"android\",\n    \"device_name\": \"\",\n    \"app_version\": \"\",\n    \"provider\": \"google\",\n    \"id_token\": \"\",\n    \"nonce\": \"\",\n    \"name\": \"\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -764,7 +764,7 @@
                                 "phone"
                             ]
                         },
-                        "description": "Add a phone (social sign-ups) or change it. Ownership proven by OTP or Firebase token.\n\n- `country_code` **required** · string, regex:/^\\+\\d{1,4}$/\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `code` · required_without:firebase_id_token, string, regex:/^\\d{4,8}$/\n- `firebase_id_token` · required_without:code, string, max:4096",
+                        "description": "Add a phone (social sign-ups) or change it. Ownership proven by OTP or Firebase token.\n\n- `country_code` **required** · string, callingcode\n- `phone` **required** · string, regex:/^\\d{5,14}$/\n- `code` · required_without:firebase_id_token, string, regex:/^\\d{4,8}$/\n- `firebase_id_token` · required_without:code, string, max:4096",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"country_code\": \"+1\",\n    \"phone\": \"5550000001\",\n    \"code\": \"123456\",\n    \"firebase_id_token\": \"\"\n}",
@@ -2145,6 +2145,11 @@
                                     {
                                         "key": "X-Locale",
                                         "value": "{{locale}}"
+                                    },
+                                    {
+                                        "key": "Idempotency-Key",
+                                        "value": "{{$guid}}",
+                                        "disabled": true
                                     }
                                 ],
                                 "url": {
@@ -2165,7 +2170,7 @@
                                         }
                                     ]
                                 },
-                                "description": "Wallet tips are sent at once; card / online tips return a checkout page to open.\n\n- `amount` **required** · numeric, min:0.01\n- `method` **required** · in:\"wallet\",\"card\",\"online\"\n- `gateway` · required_unless:method,wallet, string, max:30",
+                                "description": "Wallet tips are sent at once; card / online tips return a checkout page. With an optional Idempotency-Key, a retry answers 200.\n\n- `amount` **required** · numeric, min:0.01\n- `method` **required** · in:\"wallet\",\"card\",\"online\"\n- `gateway` · required_unless:method,wallet, string, max:30",
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"amount\": 1,\n    \"method\": \"wallet\",\n    \"gateway\": \"\"\n}",
@@ -2327,6 +2332,50 @@
                                 "body": {
                                     "mode": "raw",
                                     "raw": "{\n    \"reason\": \"\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            "name": "rider.rides.toll-report",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/rider/rides/:ride/toll-report",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "rider",
+                                        "rides",
+                                        ":ride",
+                                        "toll-report"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "ride",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "The rider questions the toll on their completed ride; an admin then refunds or rejects it.\n\n- `note` · string, max:500",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"note\": \"\"\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -2725,6 +2774,85 @@
                                     ]
                                 },
                                 "description": "Removes one of the rider's own contacts; 404 for anyone else's."
+                            }
+                        },
+                        {
+                            "name": "rider.emergency-contacts.send-code",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/rider/emergency-contacts/:emergency_contact/send-code",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "rider",
+                                        "emergency-contacts",
+                                        ":emergency_contact",
+                                        "send-code"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Texts a new code to an unverified contact; refused when verified, over the send limits or SMS can't go out."
+                            }
+                        },
+                        {
+                            "name": "rider.emergency-contacts.verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/rider/emergency-contacts/:emergency_contact/verify",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "rider",
+                                        "emergency-contacts",
+                                        ":emergency_contact",
+                                        "verify"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Verifies the contact with the code they received; an already verified one is returned unchanged.\n\n- `code` **required** · string, max:10",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"code\": \"123456\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
                             }
                         }
                     ]
@@ -3246,6 +3374,212 @@
                     ]
                 },
                 {
+                    "name": "Emergency contacts",
+                    "item": [
+                        {
+                            "name": "driver.emergency-contacts.index",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts"
+                                    ]
+                                },
+                                "description": "The rider's emergency contacts, by name."
+                            }
+                        },
+                        {
+                            "name": "driver.emergency-contacts.store",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts"
+                                    ]
+                                },
+                                "description": "Adds an emergency contact; refused once the rider has the maximum allowed in the safety settings."
+                            }
+                        },
+                        {
+                            "name": "driver.emergency-contacts.update",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts/:emergency_contact",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts",
+                                        ":emergency_contact"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Edits one of the rider's own contacts; 404 for anyone else's."
+                            }
+                        },
+                        {
+                            "name": "driver.emergency-contacts.destroy",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts/:emergency_contact",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts",
+                                        ":emergency_contact"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Removes one of the rider's own contacts; 404 for anyone else's."
+                            }
+                        },
+                        {
+                            "name": "driver.emergency-contacts.send-code",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts/:emergency_contact/send-code",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts",
+                                        ":emergency_contact",
+                                        "send-code"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Texts a new code to an unverified contact; refused when verified, over the send limits or SMS can't go out."
+                            }
+                        },
+                        {
+                            "name": "driver.emergency-contacts.verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "X-Locale",
+                                        "value": "{{locale}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/driver/emergency-contacts/:emergency_contact/verify",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "driver",
+                                        "emergency-contacts",
+                                        ":emergency_contact",
+                                        "verify"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "emergency_contact",
+                                            "value": ""
+                                        }
+                                    ]
+                                },
+                                "description": "Verifies the contact with the code they received; an already verified one is returned unchanged.\n\n- `code` **required** · string, max:10",
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"code\": \"123456\"\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
                     "name": "Vehicles",
                     "item": [
                         {
@@ -3548,7 +3882,7 @@
                                         "home"
                                     ]
                                 },
-                                "description": "Everything the driver home screen needs: online state, today's totals, rating, wallet, vehicle, active ride, open offer and destination."
+                                "description": "Everything the driver home screen needs: online state, today's totals, rating, wallet, vehicle, active ride, uncollected cash trip, open offer and destination."
                             }
                         }
                     ]

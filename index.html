@@ -123,7 +123,7 @@
 </span>
         <span>
             <span class="brand-name">RideX</span>
-            <span class="brand-sub">Documentation <span class="badge">v1.0.1</span></span>
+            <span class="brand-sub">Documentation <span class="badge">v1.0.2</span></span>
         </span>
     </a>
     <nav aria-label="Contents">
@@ -331,6 +331,7 @@
                                                             <li><a href="#api-rider-saved-cards">Rider › Saved cards</a></li>
                                                             <li><a href="#api-driver-onboarding">Driver › Onboarding</a></li>
                                                             <li><a href="#api-driver-documents">Driver › Documents</a></li>
+                                                            <li><a href="#api-driver-emergency-contacts">Driver › Emergency contacts</a></li>
                                                             <li><a href="#api-driver-vehicles">Driver › Vehicles</a></li>
                                                             <li><a href="#api-driver-home">Driver › Home</a></li>
                                                             <li><a href="#api-driver-status">Driver › Status</a></li>
@@ -398,7 +399,7 @@
                 <h2><span aria-hidden="true">📘</span> Introduction</h2>
                 <p>RideX is a white-label ride-hailing platform: a Laravel backend with an admin panel, a Flutter <strong>Rider</strong> app and a Flutter <strong>Driver</strong> app. Riders book and pay for trips; drivers go online, accept offers and earn; you run the platform from the admin panel.</p>
 <p>This documentation is also online, always in its latest version, at <a href="https://shamimcse1.github.io/ridex-docs/">shamimcse1.github.io/ridex-docs</a>.</p>
-<p><strong>Version 1.0.1</strong> adds people and bags, no-show handling, fixed zone fares, phone bookings, smarter dispatch, bKash payments and steadier apps on weak connections. If you run 1.0.0, follow <a href="#deployment-upgrading-from-100-to-101">Upgrading from 1.0.0 to 1.0.1</a>.</p>
+<p><strong>Version 1.0.2</strong> tightens sign-in, payments, rides and accounts, verifies emergency contacts, adds toll reports and refreshes both apps. To update an install, follow <a href="#deployment-upgrading-from-101-to-102">Upgrading from 1.0.1 to 1.0.2</a> (from 1.0.0, do <a href="#deployment-upgrading-from-100-to-101">1.0.0 to 1.0.1</a> as well).</p>
 <h3 id="introduction-whats-in-the-package">What's in the package</h3>
 <table>
 <thead>
@@ -505,7 +506,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <li><code>MAIL_*</code> set to your mail service, or users' emails are only written to the log.</li>
 <li>Firebase rules deployed: press <strong>Deploy rules</strong> in Admin → Firebase Configuration, and check that <strong>Realtime Database → Rules</strong> doesn't show <code>&quot;.read&quot;: true</code> or <code>&quot;.write&quot;: true</code> (<a href="#deployment-firebase-push-notifications-and-live-tracking">Firebase</a>).</li>
 <li>Firebase App Check registered for both apps, and enforced for Realtime Database and Authentication once the store builds show up as verified (<a href="#deployment-firebase-app-check-optional">Firebase App Check</a>).</li>
-<li>Set <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code> before seeding, or change the password in Admin → Profile right after the first login.</li>
+<li>Set <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code> before seeding: in production the seeder refuses an empty password or <code>password</code>.</li>
 <li>Run <code>php artisan optimize</code> after every <code>.env</code> change, and keep the queue worker and cron running.</li>
 </ul>
 <h3 id="backend-admin-panel">Admin panel</h3>
@@ -783,19 +784,19 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <li>Every login accepts optional device fields: <code>fcm_token</code>, <code>device_type</code>, <code>device_name</code>, <code>app_version</code>. It also accepts <code>referral_code</code>, which is only used on sign-up.</li>
 <li>The apps read <code>settings.auth.otp_provider</code> from <code>GET /config</code> to choose the phone flow, and <code>settings.auth.otp_length</code> (<code>OTP_LENGTH</code>, 6 by default) to show one box per digit of a texted code. Firebase codes always have 6 digits.</li>
 <li>Phone number fields start on <code>localization.default_country</code> (an ISO code such as <code>BD</code>, set in Admin → Settings → Localization &amp; currency) with its calling code, <code>localization.default_country_code</code>. Users can pick any other country.</li>
-<li>Google and Apple sign-ups have no phone number, so <code>is_profile_complete</code> stays <code>false</code> until they call <code>POST /profile/phone</code> with an OTP (<code>purpose=change_phone</code>) or a Firebase token. The apps ask for the number right after such a sign-up.</li>
+<li>Google and Apple sign-ups have no phone number, so <code>is_profile_complete</code> stays <code>false</code> until they call <code>POST /profile/phone</code> with an OTP (<code>purpose=change_phone</code>) or a Firebase token. The apps ask for the number when the account first books a ride or applies to drive, while <code>auth.require_phone_to_book</code> / <code>auth.require_phone_to_drive</code> are on (the default; Admin → Settings → Social sign-in). The server then refuses booking and submitting the application with <code>phone_verification_required</code>.</li>
 <li>Google and Apple sign-in only work while switched on in Admin → Maps, SMS &amp; Sign-in (<code>social_disabled</code> otherwise). <code>GET /config</code> returns the switches as <code>settings.auth.social_google_enabled</code> and <code>social_apple_enabled</code>, and the apps show only those buttons.</li>
 <li>With <code>OTP_PROVIDER=log</code>, <code>APP_DEBUG=true</code> and an <code>APP_ENV</code> other than <code>production</code>, <code>/auth/otp/send</code> returns <code>debug_code</code>, and the SMS text is written to <code>storage/logs/laravel.log</code>.</li>
 <li>Drivers are limited to one device (<code>DRIVER_SINGLE_DEVICE=true</code>): a new login revokes older tokens.</li>
 <li><code>PUT /profile/language {language}</code> saves the app language, used for that user's pushes, emails and API messages.</li>
-<li><code>DELETE /auth/account</code> deletes the account (required by the App Store), in the app under Settings → Delete account. It is refused during a ride (<code>active_ride</code>). The name, phone, email, photo, saved places, emergency contacts and saved cards are removed; trips and payments stay, without personal data, for the accounts.</li>
+<li><code>DELETE /auth/account</code> deletes the account (required by the App Store), in the app under Settings → Delete account. It is refused during a ride (<code>active_ride</code>) and while money is owed or pending (<code>balance_due</code>, <code>payment_due</code>, <code>withdrawal_pending</code>); a driver's documents are erased too. The name, phone, email, photo, saved places, emergency contacts and saved cards are removed; trips and payments stay, without personal data, for the accounts.</li>
 </ul>
 <p>OTP security:</p>
 <ul>
 <li>Codes are stored hashed and expire after <code>OTP_EXPIRY_MINUTES</code>.</li>
 <li>Each code allows <code>OTP_MAX_ATTEMPTS</code> wrong tries.</li>
 <li>Requesting a new code invalidates the old one.</li>
-<li>Rate limits: 3 sends per minute per phone and 20 per hour per IP; 10 verifies per minute per phone.</li>
+<li>Rate limits: 3 sends per minute per phone from one IP (6 from all IPs) and 20 per hour per IP; 10 verifies per minute per phone from one IP (<code>config/ridex.php</code> → <code>rate_limits</code>).</li>
 </ul>
 <p>Social tokens are verified server-side against the issuer's public keys (signature, expiry, issuer, audience).</p>
 <ul>
@@ -832,7 +833,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <li><strong>Trip flow:</strong> <code>trips/{uuid}/arrived</code> (the driver must be within <code>ride.arrival_radius_meters</code>) → <code>start</code> with the rider's PIN (<code>ride.otp_length</code> digits, 4 by default; the driver app reads it as <code>settings.ride.otp_length</code> from <code>GET /config</code> and shows one box per digit) → <code>stops/{id}/arrived</code> → <code>complete</code> with <code>distance_km</code> and optional <code>tolls</code> → <code>collect-cash</code>.</li>
 <li><strong>Final fare:</strong>
 <ul>
-<li>The upfront trip price is kept while the actual distance stays within <code>pricing.upfront_tolerance_percent</code> of the estimate. Waiting time and tolls are always added.</li>
+<li>The upfront trip price is kept while the actual distance stays within <code>pricing.upfront_tolerance_percent</code> of the estimate. Waiting time is always added, and tolls once the car was seen at the drop-off or <code>pricing.toll_min_distance_km</code> from the pickup. A rider can question a toll for <code>ride.toll_report_days</code> days (<code>POST /rider/rides/{uuid}/toll-report</code>); an admin refunds or rejects it on the ride's page (<code>payments.refund</code>).</li>
 <li>Outside that tolerance, the fare is recalculated from actual distance and time, using the surge multiplier locked at booking.</li>
 <li>Reported distance is capped at the estimate × <code>pricing.max_reported_distance_factor</code>.</li>
 </ul>
@@ -856,7 +857,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <li><code>outstation</code>: an intercity trip, one way or <code>is_round_trip</code> with <code>outstation_days</code>. Round trips bill both ways with a daily minimum distance, plus the plan's driver allowance per day and night charge.</li>
 </ul>
 <p>Booking also accepts <code>passenger_count</code> and <code>luggage_count</code> while <code>features.passenger_details</code> is on (people can't exceed the vehicle type's seats, bags <code>ride.max_luggage</code>); the driver sees them on the offer and the trip, and the rider on the receipt. An empty or coordinate-only address is looked up on the server from the quote's point (with the Google Maps server key), never stored as coordinates; <code>php artisan ridex:backfill-addresses --limit=200</code> fills in addresses missing on past rides. Place search lists the nearest places first (<code>map.autocomplete_nearby_first</code>, with each suggestion's <code>distance_m</code>). Booking also accepts <code>pickup_note</code> (a gate or landmark, shown to the driver) and, while <code>features.book_for_others</code> is on, <code>passenger_name</code> and <code>passenger_phone</code> for someone else's ride: the driver sees the passenger and calls them. Airport pickups and drop-offs (<code>zone.is_airport</code> / <code>drop_zone.is_airport</code> in the estimate) include the zone's airport fee, and the rider app says so before booking.</p>
-<p>Admin → <strong>Rides</strong> shows every ride's timeline and full <strong>dispatch log</strong> (each offer, the driver, the distance and the response time). Operations admins can also cancel rides there.</p>
+<p>Admin → <strong>Rides</strong> shows every ride's timeline and full <strong>dispatch log</strong> (each offer, the driver, the distance and the response time). Operations admins can also cancel rides there, and force-complete or force-cancel a started trip the driver can't finish (<code>rides.override</code>).</p>
 <h4 id="backend-real-time-tracking">Real-time tracking</h4>
 <ul>
 <li><strong>Driver status:</strong> <code>POST /driver/status {online}</code>. Going online re-checks every document for expiry, the vehicle's approval and the cash-debt limit, and each online session is recorded.</li>
@@ -867,7 +868,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <li>Jumps faster than <code>tracking.max_speed_kmh</code> are dropped.</li>
 </ul>
 </li>
-<li><strong>Trip distance:</strong> during a trip the points form a GPS trail. At completion, the server-measured trail distance is billed. The driver-reported distance is used only when the trail has fewer than <code>tracking.min_trail_points</code> points.</li>
+<li><strong>Trip distance:</strong> during a trip the points form a GPS trail. At completion, a trail that covers the whole trip is billed. With gaps or fewer than <code>tracking.min_trail_points</code> points, a trip ending at the drop-off bills at least the estimate; otherwise the driver-reported distance counts only up to the upfront tolerance.</li>
 <li><strong>Live updates (Firebase Realtime Database):</strong> the server is the only writer.
 <ul>
 <li>Configure <code>FIREBASE_DATABASE_URL</code>, and upload the service-account key in <strong>Admin → Firebase Configuration</strong> (or place the JSON at <code>FIREBASE_CREDENTIALS</code>).</li>
@@ -894,7 +895,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <ol>
 <li>Start a payment: <code>POST /payments/wallet/top-up {amount, gateway}</code>, <code>POST /rider/payments/rides/{uuid}/pay {gateway}</code> or <code>POST /rider/rides/{uuid}/tip {amount, method, gateway}</code>.</li>
 <li>The app opens <code>checkout_url</code> in a web view and closes it when the page reaches <code>return_url</code>.</li>
-<li><code>POST /payments/{uuid}/confirm</code> asks the gateway for the outcome. The gateway's answer is the only source of truth; webhooks trigger the same check. The app sends the query the gateway added to the return URL as <code>return_query</code> (bKash puts its <code>status</code> there), because its web view stops at that URL without loading it.</li>
+<li><code>POST /payments/{uuid}/confirm</code> asks the gateway for the outcome. The gateway's answer is the only source of truth; webhooks trigger the same check, and <code>ridex:confirm-payments</code> re-checks open payments every 5 minutes. The app sends the query the gateway added to the return URL as <code>return_query</code> (bKash puts its <code>status</code> there), because its web view stops at that URL without loading it.</li>
 <li>Money moves exactly once (row lock + idempotent ledger entries). A second payment for an already paid ride becomes wallet credit.</li>
 </ol>
 </li>
@@ -908,7 +909,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <h4 id="backend-earnings-payouts-incentives-driver">Earnings, payouts &amp; incentives (driver)</h4>
 <ul>
 <li><code>GET /driver/earnings?period=today|week|month</code>: gross, commission, net, tips, bonuses, cash collected, online time and a per-day breakdown, all in the driver's local time zone. <code>GET /driver/earnings/trips</code> lists completed trips.</li>
-<li><code>GET /driver/withdrawals</code>: balance, minimum withdrawal, masked payout details, the open request and recent history. <code>PUT /driver/payout-details</code> (bank transfer, mobile money or PayPal; stored encrypted). <code>POST /driver/withdrawals {amount}</code> holds the amount until an admin pays or rejects it.</li>
+<li><code>GET /driver/withdrawals</code>: balance, minimum withdrawal, masked payout details, the open request and recent history. <code>PUT /driver/payout-details</code> (bank transfer, mobile money or PayPal; stored encrypted). <code>POST /driver/withdrawals {amount}</code> holds the amount until an admin pays or rejects it. Money the driver topped up can't be withdrawn.</li>
 <li><code>GET /driver/incentives</code>: running targets with this period's progress. Progress is recomputed from the source data, and a reached target is paid once to the wallet.</li>
 </ul>
 <h4 id="backend-referrals-promotions">Referrals &amp; promotions</h4>
@@ -928,7 +929,7 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 <h4 id="backend-safety-chat-ratings">Safety, chat &amp; ratings</h4>
 <ul>
 <li><strong>SOS:</strong> <code>POST /sos {ride_uuid?, lat?, lng?}</code> (riders and drivers) opens an alert in <strong>Admin → SOS Alerts</strong> and texts the user's emergency contacts a live trip link (or a map link). Pressing again within <code>SAFETY_SOS_REPEAT_MINUTES</code> updates the open alert instead of texting everyone again.</li>
-<li><strong>Emergency contacts:</strong> <code>GET/POST/PUT/DELETE /rider/emergency-contacts</code>, up to <code>SAFETY_MAX_EMERGENCY_CONTACTS</code>. Contacts with <code>auto_share_trips</code> get the live trip link by SMS whenever a trip starts.</li>
+<li><strong>Emergency contacts:</strong> <code>GET/POST/PUT/DELETE /rider/emergency-contacts</code> (drivers: <code>/driver/emergency-contacts</code>), up to <code>SAFETY_MAX_EMERGENCY_CONTACTS</code>. A new contact or number gets a code by SMS (<code>…/{id}/send-code</code>, <code>…/{id}/verify</code>) and receives no SOS or trip-share texts until verified. Verified contacts with <code>auto_share_trips</code> get the live trip link by SMS whenever a trip starts.</li>
 <li><strong>SMS</strong> goes out from the queue through Twilio when <code>TWILIO_*</code> is set; otherwise the text is written to the log.</li>
 <li><strong>In-ride chat:</strong> <code>GET /rides/{uuid}/chat?after_id=</code>, <code>POST /rides/{uuid}/chat {message, type}</code>, <code>POST /rides/{uuid}/chat/read</code>. It is open while the driver is on the way or driving. The receiver gets a push, and the ride's Firebase node is touched so the other app re-reads the ride (<code>unread_messages</code>). Quick replies come from <code>GET /content/quick-messages?app=</code>.</li>
 <li><strong>Ratings:</strong> <code>POST /rider/rides/{uuid}/rate</code> and <code>POST /driver/trips/{uuid}/rate {rating, review?, tags[]}</code>, once per ride after completion. The rated user's average is recomputed from all their ratings. Compliment tags come from <code>GET /content/rating-tags?app=rider|driver</code> (<code>config/ridex.php</code> → <code>ratings.tags</code>). Rides include <code>my_rating</code>.</li>
@@ -970,12 +971,13 @@ OTP_PROVIDER=log       # codes go to storage/logs/laravel.log and come back as d
 cd ridex_backend
 composer install --no-dev --optimize-autoloader   # the PHP packages (vendor/)
 npm ci &amp;&amp; npm run build                           # the admin panel's CSS and JS (public/build/)
-cp .env.example .env                              # then edit APP_URL, DB_*, TWILIO_*, FIREBASE_* …
+cp .env.example .env                              # then edit APP_URL, DB_*, ADMIN_EMAIL, ADMIN_PASSWORD, TWILIO_*, FIREBASE_* …
 php artisan key:generate
 php artisan migrate --seed --force
 php artisan storage:link
 php artisan optimize
 </code></pre>
+<p>Set <code>ADMIN_PASSWORD</code> to your own strong password before <code>migrate --seed</code>: in production the seeder stops if it is empty or <code>password</code>.</p>
 <p>The package comes without <code>vendor/</code> and <code>public/build/</code>: the first two commands create them. Node.js 20.19+ (with npm) is only needed for the build. Without it on the server, run <code>npm ci &amp;&amp; npm run build</code> on your computer and upload <code>public/build/</code>.</p>
 <p>Permissions: the web server user (usually <code>www-data</code>) must be able to write to <code>storage/</code> and <code>bootstrap/cache/</code>.</p>
 <pre><code class="language-bash">sudo chown -R www-data:www-data storage bootstrap/cache
@@ -1122,7 +1124,7 @@ MAPS_TILE_ATTRIBUTION='&amp;copy; Provider &amp;copy; &lt;a href=&quot;https://w
 <li><strong>Build → Realtime Database → Create database.</strong> Choose <strong>Start in locked mode</strong>. Copy its URL to <code>FIREBASE_DATABASE_URL</code> and the project ID to <code>FIREBASE_PROJECT_ID</code>.</li>
 <li><strong>Build → Authentication → Get started.</strong> Live tracking signs the apps in with custom tokens from the backend, so it needs no sign-in provider. Phone codes and Google sign-in (below) each need theirs.</li>
 <li><strong>Project settings → Service accounts → Generate new private key.</strong> Upload the JSON file in <strong>Admin → Firebase Configuration</strong> (Super Admin), then press <strong>Deploy rules</strong>. The rules (<code>firebase/database.rules.json</code>) let a signed-in rider or driver read only their own rides and ride offers, and let no app write: only the backend writes, with the server key. If <strong>Realtime Database → Rules</strong> ever shows <code>&quot;.read&quot;: true</code> or <code>&quot;.write&quot;: true</code>, press <strong>Deploy rules</strong> again, because open rules let anyone read every trip and change the data.</li>
-<li>iOS push: <strong>Project settings → Cloud Messaging → Apple app configuration</strong>, upload an APNs authentication key (needs a paid Apple developer account), then add the Push Notifications capability in Xcode.</li>
+<li>iOS push: <strong>Project settings → Cloud Messaging → Apple app configuration</strong>, upload an APNs authentication key (needs a paid Apple developer account), then check the Push Notifications capability in Xcode (both apps already include it).</li>
 <li>Optional: <strong>App Check</strong>, so Firebase accepts database and sign-in requests only from your own apps (see <strong>Firebase App Check (optional)</strong> below).</li>
 </ol>
 <figure><img src="assets/screenshots/configuration/04-firebase.png" alt="Admin → Firebase Configuration before a key is uploaded: upload the service-account JSON file on the right" /><figcaption>Figure 14: Admin → Firebase Configuration before a key is uploaded: upload the service-account JSON file on the right</figcaption></figure>
@@ -1131,7 +1133,7 @@ MAPS_TILE_ATTRIBUTION='&amp;copy; Provider &amp;copy; &lt;a href=&quot;https://w
 <p>App Check lets Firebase accept Realtime Database and sign-in requests only from your genuine apps. Both apps turn it on at start-up: release builds attest with <strong>Play Integrity</strong> on Android and <strong>App Attest</strong> on iOS (<strong>DeviceCheck</strong> before iOS 14), and debug builds use a <strong>debug token</strong>. There's nothing to set on the server, and nothing is blocked until you enforce it.</p>
 <ol>
 <li><strong>Android:</strong> in the Google Play Console, open each app, go to <strong>Release → App integrity → Play Integrity API</strong> and click <strong>Link Cloud project</strong> to link your Firebase project. In Firebase, add the SHA-256 fingerprint of Google Play's app signing key to each Android app (<strong>Project settings → Your apps</strong>), then register both apps under <strong>Security → App Check → Apps</strong> with <strong>Play Integrity</strong>.</li>
-<li><strong>iOS</strong> (paid Apple Developer team): in Xcode, add the <strong>App Attest</strong> capability to each app and set <strong>App Attest Environment</strong> to <code>production</code> in <code>Runner/Runner.entitlements</code>. Create a <strong>DeviceCheck</strong> key in your Apple Developer account (<strong>Certificates, Identifiers &amp; Profiles → Keys → +</strong>), enter your Team ID in each iOS app's Firebase settings, then register both iOS apps with <strong>App Attest</strong> and with <strong>DeviceCheck</strong> (the <code>.p8</code> key and its Key ID).</li>
+<li><strong>iOS</strong> (paid Apple Developer team): both apps already include the <strong>App Attest</strong> capability, with <strong>App Attest Environment</strong> set to <code>production</code> in <code>Runner/Runner.entitlements</code>. Create a <strong>DeviceCheck</strong> key in your Apple Developer account (<strong>Certificates, Identifiers &amp; Profiles → Keys → +</strong>), enter your Team ID in each iOS app's Firebase settings, then register both iOS apps with <strong>App Attest</strong> and with <strong>DeviceCheck</strong> (the <code>.p8</code> key and its Key ID).</li>
 <li><strong>Debug builds:</strong> add a debug token (for example from <code>uuidgen</code>) under <strong>Security → App Check → Apps → ⋮ → Manage debug tokens</strong>, and run the apps with <code>--dart-define=APP_CHECK_DEBUG_TOKEN=YOUR_DEBUG_TOKEN</code>. Never pass it to a release build.</li>
 <li><strong>Enforce:</strong> under <strong>Security → App Check → APIs</strong>, enforce <strong>Realtime Database</strong> and <strong>Authentication</strong> once the metrics show your store builds' requests as verified. It takes up to 15 minutes. Then book a test ride: the rider's trip screen must still update instantly, and a new offer must reach an online driver at once.</li>
 </ol>
@@ -1156,7 +1158,7 @@ MAPS_TILE_ATTRIBUTION='&amp;copy; Provider &amp;copy; &lt;a href=&quot;https://w
 </ol>
 <p>SOS alerts and trip-sharing texts still go through Twilio.</p>
 <h4 id="deployment-sign-in-with-google-and-apple">Sign in with Google and Apple</h4>
-<p>Both are optional and switched off by default. The apps show a button as soon as it is switched on in <strong>Admin → Maps, SMS &amp; Sign-in</strong>, so finish the set-up first. After a Google or Apple sign-up, the app asks for a phone number and verifies it with a code.</p>
+<p>Both are optional and switched off by default. The apps show a button as soon as it is switched on in <strong>Admin → Maps, SMS &amp; Sign-in</strong>, so finish the set-up first. A Google or Apple sign-up opens the app without a phone number. The app asks for one, and verifies it with a code, when a rider first books or a driver applies; both rules can be switched off in <strong>Admin → Settings → Social sign-in</strong>.</p>
 <p><strong>Google</strong> (uses the Firebase project from above):</p>
 <ol>
 <li>Firebase console → <strong>Authentication → Sign-in method → Google → Enable.</strong> This creates the OAuth clients.</li>
@@ -1167,7 +1169,7 @@ MAPS_TILE_ATTRIBUTION='&amp;copy; Provider &amp;copy; &lt;a href=&quot;https://w
 </ol>
 <p><strong>Apple</strong> (iPhone only). Apple's App Review guideline 4.8 asks for Sign in with Apple, or a similar privacy-focused option, when an iOS app offers Google sign-in.</p>
 <ol>
-<li>In your Apple developer account (a paid team), enable <strong>Sign in with Apple</strong> for each app ID. In Xcode, add the <strong>Sign in with Apple</strong> capability (Runner → Signing &amp; Capabilities).</li>
+<li>In your Apple developer account (a paid team), enable <strong>Sign in with Apple</strong> for each app ID. In Xcode, check the <strong>Sign in with Apple</strong> capability (Runner → Signing &amp; Capabilities; both apps already include it).</li>
 <li><strong>Backend:</strong> set <code>APPLE_CLIENT_IDS</code> to the apps' bundle IDs, comma-separated.</li>
 <li>Switch on <strong>Sign in with Apple</strong>.</li>
 </ol>
@@ -1190,7 +1192,7 @@ MAPS_TILE_ATTRIBUTION='&amp;copy; Provider &amp;copy; &lt;a href=&quot;https://w
 <tr>
 <td><strong>Stripe</strong></td>
 <td>Publishable and secret key (Developers → API keys). Needed for card payments and saved cards.</td>
-<td><code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>. Paste the endpoint's signing secret (<code>whsec_…</code>) as <strong>Webhook signing secret</strong>.</td>
+<td><code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>, <code>checkout.session.async_payment_failed</code>, <code>checkout.session.expired</code>, <code>payment_intent.succeeded</code>, <code>payment_intent.payment_failed</code>. Paste the endpoint's signing secret (<code>whsec_…</code>) as <strong>Webhook signing secret</strong>.</td>
 </tr>
 <tr>
 <td><strong>Razorpay</strong></td>
@@ -1290,19 +1292,37 @@ php artisan up
 <p>Back up the database before every update (<code>mysqldump --single-transaction ridex &gt; ridex-backup.sql</code>, or your host's backup tool).</p>
 <h4 id="deployment-upgrading-from-100-to-101">Upgrading from 1.0.0 to 1.0.1</h4>
 <ol>
-<li>Run the steps above. The migrations only add tables, columns and indexes; no data is changed or removed. They also add the new settings with their defaults and the new admin permissions (No-shows; Rides → book and dispatch) to the built-in roles, keeping every value and role you changed.</li>
+<li>Run the steps above. The migrations add tables, columns and indexes and remove no data. They also add the new settings with their defaults and the new admin permissions (No-shows; Rides → book and dispatch) to the built-in roles, keeping every value and role you changed.</li>
 <li>Every new fee is off by default: the rider no-show fee keeps using the fare plan's cancellation fee as before, the driver no-show penalty is 0 and there are no fixed zone fares until you add them. Dispatch keeps its nearest-first order until you choose <strong>Scored</strong>.</li>
 <li>Optional: <code>php artisan ridex:backfill-addresses --limit=200</code> fills in addresses that past rides are missing (needs the Google Maps server key; run it again to continue).</li>
 <li>Publish the 1.0.1 Rider and Driver apps. The 1.0.0 apps keep working with a 1.0.1 server (the API only gained fields), but they don't show the new options (people and bags, no-show reports and disputes) or send booking idempotency keys.</li>
 <li>Custom roles don't get the new permissions automatically: grant them in <strong>Admins &amp; Roles</strong>.</li>
 </ol>
+<p>Upgrading from 1.0.0 straight to 1.0.2: run the update steps once, then follow this section and the next.</p>
+<h4 id="deployment-upgrading-from-101-to-102">Upgrading from 1.0.1 to 1.0.2</h4>
+<ol>
+<li>Back up the database, then run the steps above. <code>php artisan migrate</code> removes no tables or columns, but rewrites some values: a phone number split at the wrong place is re-split at its real calling code (accounts that would then clash are left alone and listed in the log; see step 6), a removed vehicle's plate gets a <code>#id</code> suffix so it can be registered again, and the email addresses of Google and Apple accounts are marked unverified once. Those users sign in as before and are verified again when they do.</li>
+<li>New settings, added with their defaults (values you changed are kept):
+<ul>
+<li><strong>Settings → Rides &amp; pricing:</strong> the longest city ride (<code>pricing.max_trip_km</code>), 0 = no limit.</li>
+<li><strong>Settings → Social sign-in:</strong> <strong>Require a verified phone to book a ride</strong> and <strong>Require a verified phone to become a driver</strong>, both on. The server enforces them.</li>
+</ul>
+</li>
+<li>The new permission <strong>Rides → override</strong> (force-complete or force-cancel a started trip) is added to the built-in Operations role (Super Admin already has everything). Custom roles don't get it: grant it in <strong>Admins &amp; Roles</strong>.</li>
+<li><strong>Stripe:</strong> edit your webhook endpoint and add the events <code>payment_intent.succeeded</code> and <code>payment_intent.payment_failed</code> (<a href="#deployment-payment-gateways">Payment gateways</a>).</li>
+<li>Keep the cron job running: it now also runs <code>ridex:confirm-payments</code> every 5 minutes, which re-checks open payments.</li>
+<li>Run <code>php artisan ridex:phone-conflicts</code>. It lists (with masked numbers) the accounts whose number is stored wrongly or is shared with another account; they may be unable to sign in by phone. They are not merged automatically. For each pair, decide which account the person keeps, move any wallet balance to it in the admin panel, delete the other account there, then open the kept account's <strong>Edit</strong> page and save: that stores the number correctly. Run the command again until it finds nothing.</li>
+<li>Publish the 1.0.2 Rider and Driver apps. Emergency contacts saved before the update stay verified, but a new contact or number must be confirmed with a texted code, which only the 1.0.2 apps can enter; until then it gets no SOS or trip-share texts. Toll reports and drivers' own emergency contacts also need the 1.0.2 apps.</li>
+<li>The optional new <code>.env</code> limits (SMS caps, refund retries, toll distance) are listed in <code>.env.example</code>; their defaults apply without any change.</li>
+</ol>
 <h4 id="deployment-rolling-back">Rolling back</h4>
-<p>Restore the previous code, then undo the 1.0.1 migrations (newest first) and clear the caches:</p>
-<pre><code class="language-bash">php artisan migrate:rollback --step=8 --force
+<p>While the new code is still in place, undo the migrations it added (newest first), then restore the previous code and clear the caches. The step count depends on the version you go back to:</p>
+<pre><code class="language-bash">php artisan migrate:rollback --step=10 --force    # back to 1.0.1
+php artisan migrate:rollback --step=18 --force    # back to 1.0.0 (use one of the two, not both)
 php artisan optimize:clear
 php artisan queue:restart
 </code></pre>
-<p>Rolling back drops the 1.0.1 data with its tables and columns: no-show reports, fixed zone fares, people and bags, admin bookings, idempotency keys and offer scores. The added settings and permissions stay; 1.0.0 ignores them. Rider no-show fees are ordinary cancellation fees and stay valid. A driver no-show penalty or a reversed no-show, however, is a wallet entry 1.0.0 can't read, so if any were made, restore the database backup instead of rolling back.</p>
+<p>Going back to 1.0.1 drops only the newer data (tip idempotency keys, the deleted-account records, emergency-contact verification and toll reports). A refunded toll is a wallet entry 1.0.1 can't read, so if any toll was refunded, restore the database backup instead. Going back to 1.0.0 (same toll-refund caveat) also drops the 1.0.1 data with its tables and columns: no-show reports, fixed zone fares, people and bags, admin bookings, idempotency keys and offer scores. The added settings and permissions stay; 1.0.0 ignores them. Rider no-show fees are ordinary cancellation fees and stay valid. Values rewritten by the 1.0.2 update are not restored by either rollback: re-split phone numbers and cleared email verifications stay, and removed vehicles keep the <code>#id</code> suffix on their plate in the database (the original plate is the text before <code>#</code>). If two countries now share a number, the new phone key is kept. A driver no-show penalty or a reversed no-show, however, is a wallet entry 1.0.0 can't read, so if any were made, restore the database backup instead of rolling back.</p>
 <h3 id="deployment-7-troubleshooting">7. Troubleshooting</h3>
 <p>Start with <code>storage/logs/laravel.log</code>: it records every error with its cause.</p>
 <table>
@@ -1374,8 +1394,8 @@ php artisan queue:restart
 <td>Emulators report mock GPS, which is blocked by default. For testing only, set <code>TRACKING_BLOCK_MOCK_LOCATIONS=false</code>.</td>
 </tr>
 <tr>
-<td>The rider app's map shows the whole world and <strong>Where to?</strong> stays grey</td>
-<td>The phone has no position yet: location is off, the signal is weak indoors, or a simulator has no location set (iOS Simulator: Features → Location; Android emulator: Extended controls → Location). After 20 seconds the app says the location isn't available; tap that line to try again.</td>
+<td>The rider app's map shows the whole world and there is no pickup</td>
+<td>The phone has no position: location is off or refused, the signal is weak indoors, or a simulator has no location set (iOS Simulator: Features → Location; Android emulator: Extended controls → Location). The app shows what is wrong, with <strong>Set pickup by hand</strong> and <strong>Try again</strong> (and <strong>Open settings</strong> when location is off).</td>
 </tr>
 <tr>
 <td>A demo account's code doesn't fit the code boxes</td>
@@ -1387,7 +1407,7 @@ php artisan queue:restart
 </tr>
 <tr>
 <td>No push notifications on iOS</td>
-<td>Upload an APNs key in Firebase and add the Push Notifications capability in Xcode.</td>
+<td>Upload an APNs key in Firebase and check the Push Notifications capability in Xcode.</td>
 </tr>
 <tr>
 <td>Live updates stop, or Firebase sign-in codes fail, after you enforce App Check</td>
@@ -1395,7 +1415,7 @@ php artisan queue:restart
 </tr>
 <tr>
 <td>App Check shows your release builds as unverified</td>
-<td>Android: link the Play Integrity API, add the SHA-256 of Google Play's app signing key, and test with a build from Google Play (internal testing). iOS: add the App Attest capability with the <code>production</code> environment, and the DeviceCheck key and Team ID in Firebase. Enforce only once they show up as verified.</td>
+<td>Android: link the Play Integrity API, add the SHA-256 of Google Play's app signing key, and test with a build from Google Play (internal testing). iOS: check the App Attest capability (<code>production</code> environment), and add the DeviceCheck key and Team ID in Firebase. Enforce only once they show up as verified.</td>
 </tr>
 <tr>
 <td>&quot;Google sign-in failed&quot; in the app</td>
@@ -1805,7 +1825,7 @@ Try `flutter pub outdated` for more information.
 <td><code>android/key.properties.example</code></td>
 <td>Your upload keystore</td>
 <td><a href="#mobile-setup-135-create-keyproperties">13.5</a></td>
-<td>Release builds use the debug key, which Google Play rejects</td>
+<td>A release build stops with an error</td>
 </tr>
 </tbody>
 </table>
@@ -1943,7 +1963,7 @@ Copy-Item ios\Flutter\Secrets.xcconfig.example ios\Flutter\Secrets.xcconfig
 <tr>
 <td>Version name and code</td>
 <td><code>pubspec.yaml</code> → <code>version</code></td>
-<td><code>1.0.1+2</code> (version name 1.0.1, version code 2)</td>
+<td><code>1.0.0+1</code> (version name 1.0.0, version code 1): your app's own version</td>
 </tr>
 <tr>
 <td>Name under the icon</td>
@@ -2060,12 +2080,13 @@ Pod installation complete! There are 18 dependencies from the Podfile and 45 tot
 <p>Xcode creates the signing certificate and the provisioning profile for you.</p>
 <figure><img src="assets/screenshots/mobile/07-xcode-signing.png" alt="Xcode → Signing &amp; Capabilities: Automatically manage signing, the Team menu and the bundle identifier; until you pick a team, Xcode warns that signing needs one" /><figcaption>Figure 26: Xcode → Signing &amp; Capabilities: Automatically manage signing, the Team menu and the bundle identifier; until you pick a team, Xcode warns that signing needs one</figcaption></figure>
 <h4 id="mobile-setup-77-add-the-capabilities">7.7 Add the capabilities</h4>
-<p>With a paid team, click <strong>+ Capability</strong> on the <strong>Signing &amp; Capabilities</strong> tab and add:</p>
+<p>Both apps already ask for these capabilities in <code>Runner/Runner.entitlements</code>; with a paid team, check that they show without errors on the <strong>Signing &amp; Capabilities</strong> tab:</p>
 <ul>
-<li><strong>Push Notifications</strong>, for notifications sent through Firebase. Xcode creates <code>Runner/Runner.entitlements</code> for it.</li>
-<li><strong>Sign in with Apple</strong>, only if you switch it on in the admin panel (<a href="#deployment-sign-in-with-google-and-apple">Sign in with Google and Apple</a>).</li>
-<li><strong>App Attest</strong>, for App Check (10.3). Then open <code>Runner/Runner.entitlements</code> and set <strong>App Attest Environment</strong> (<code>com.apple.developer.devicecheck.appattest-environment</code>) to <code>production</code>, because App Check doesn't accept tokens from Apple's development environment.</li>
+<li><strong>Push Notifications</strong>, for notifications sent through Firebase.</li>
+<li><strong>Sign in with Apple</strong>, used only if you switch it on in the admin panel (<a href="#deployment-sign-in-with-google-and-apple">Sign in with Google and Apple</a>).</li>
+<li><strong>App Attest</strong>, for App Check (10.3). <strong>App Attest Environment</strong> is already set to <code>production</code>.</li>
 </ul>
+<p>A free team can't sign them: to run on your own iPhone with a free Apple ID, remove the three entries from <code>Runner.entitlements</code>.</p>
 <p>The background modes are already set in <code>Info.plist</code>: Remote notifications in both apps, plus Location updates in the driver app.</p>
 <figure><img src="assets/screenshots/mobile/07-xcode-capabilities.png" alt="Xcode: Push Notifications and Sign in with Apple added to the Runner target" /><figcaption>Figure 27: Xcode: Push Notifications and Sign in with Apple added to the Runner target</figcaption></figure>
 <h4 id="mobile-setup-78-deployment-target">7.8 Deployment target</h4>
@@ -2101,7 +2122,7 @@ Pod installation complete! There are 18 dependencies from the Podfile and 45 tot
 <tr>
 <td>Version and build number</td>
 <td><code>pubspec.yaml</code> → <code>version</code> (<code>Info.plist</code> reads <code>$(FLUTTER_BUILD_NAME)</code> and <code>$(FLUTTER_BUILD_NUMBER)</code>)</td>
-<td>1.0.1 (2)</td>
+<td>1.0.0 (1)</td>
 </tr>
 <tr>
 <td>Minimum iOS version</td>
@@ -2433,7 +2454,7 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 <ol>
 <li>In your <a href="https://developer.apple.com/account">Apple Developer account</a>, open <strong>Certificates, Identifiers &amp; Profiles → Keys</strong>, click <strong>+</strong>, tick <strong>Apple Push Notifications service (APNs)</strong>, then <strong>Continue</strong> and <strong>Register</strong>. Download the <code>.p8</code> file (Apple lets you download it only once) and note the <strong>Key ID</strong>.</li>
 <li>In the Firebase console, open <strong>Project settings → Cloud Messaging → Apple app configuration</strong>, and under <strong>APNs Authentication Key</strong> click <strong>Upload</strong>. Choose the <code>.p8</code> file and enter the Key ID and your Team ID. One key covers both apps.</li>
-<li>In Xcode, add the <strong>Push Notifications</strong> capability (section 7.7).</li>
+<li>In Xcode, check the <strong>Push Notifications</strong> capability (section 7.7).</li>
 </ol>
 <figure><img src="assets/screenshots/mobile/11-firebase-apns-key.png" alt="Firebase console → Project settings → Cloud Messaging: the APNs authentication key" /><figcaption>Figure 43: Firebase console → Project settings → Cloud Messaging: the APNs authentication key</figcaption></figure>
 </li>
@@ -2470,7 +2491,7 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 <p><strong>Android:</strong> in the <a href="https://play.google.com/console">Google Play Console</a>, open your app, go to <strong>Release → App integrity → Play Integrity API</strong>, click <strong>Link Cloud project</strong> and choose your Firebase project (you must be an Owner of it). In the Firebase console, add the SHA-256 fingerprint of Google Play's app signing key to each Android app (<strong>Project settings → Your apps</strong>; section 13.8 shows where to find it). Then open <strong>Security → App Check → Apps</strong> and register each Android app with <strong>Play Integrity</strong>.</p>
 </li>
 <li>
-<p><strong>iOS:</strong> add the <strong>App Attest</strong> capability in Xcode (7.7). In your <a href="https://developer.apple.com/account">Apple Developer account</a>, open <strong>Certificates, Identifiers &amp; Profiles → Keys</strong>, click <strong>+</strong>, tick <strong>DeviceCheck</strong> and download the <code>.p8</code> file. In the Firebase console, enter your <strong>Team ID</strong> in each iOS app's settings (<strong>Project settings → Your apps</strong>), then register each iOS app under <strong>Security → App Check → Apps</strong> with <strong>App Attest</strong> and with <strong>DeviceCheck</strong>, using the <code>.p8</code> key and its Key ID.</p>
+<p><strong>iOS:</strong> check the <strong>App Attest</strong> capability in Xcode (7.7). In your <a href="https://developer.apple.com/account">Apple Developer account</a>, open <strong>Certificates, Identifiers &amp; Profiles → Keys</strong>, click <strong>+</strong>, tick <strong>DeviceCheck</strong> and download the <code>.p8</code> file. In the Firebase console, enter your <strong>Team ID</strong> in each iOS app's settings (<strong>Project settings → Your apps</strong>), then register each iOS app under <strong>Security → App Check → Apps</strong> with <strong>App Attest</strong> and with <strong>DeviceCheck</strong>, using the <code>.p8</code> key and its Key ID.</p>
 </li>
 <li>
 <p><strong>Debug builds</strong> prove themselves with a debug token. Make one with <code>uuidgen</code> (macOS and Linux) or <code>[guid]::NewGuid()</code> (PowerShell). Add it to each app under <strong>Security → App Check → Apps → ⋮ → Manage debug tokens</strong>, then pass it to your debug runs, next to the backend address (9.4):</p>
@@ -2664,7 +2685,7 @@ flutter run
 </li>
 </ol>
 <h4 id="mobile-setup-113-version">11.3 Version</h4>
-<p><code>version: 1.0.1+2</code> in <code>pubspec.yaml</code> sets both platforms: <code>1.0.1</code> is the version users see (Android <code>versionName</code>, iOS <code>CFBundleShortVersionString</code>), and <code>2</code> is the build number (Android <code>versionCode</code>, iOS <code>CFBundleVersion</code>). Raise the build number for every upload to the stores. You can also set them per build with <code>--build-name=1.2.0 --build-number=5</code>.</p>
+<p>The apps ship with <code>version: 1.0.0+1</code> in <code>pubspec.yaml</code>. This is your app's own store version, not the RideX release number (which is in <code>CHANGELOG.md</code>), so set it as you like. It applies to both platforms: in <code>1.0.0+1</code>, <code>1.0.0</code> is the version users see (Android <code>versionName</code>, iOS <code>CFBundleShortVersionString</code>), and <code>1</code> is the build number (Android <code>versionCode</code>, iOS <code>CFBundleVersion</code>). Raise the build number for every upload to the stores. You can also set them per build with <code>--build-name=1.2.0 --build-number=5</code>.</p>
 <figure><img src="assets/figures/mobile/rider/version.png" alt="Rider app: the version and build number in pubspec.yaml" /><figcaption>Figure 52: Rider app: the version and build number in pubspec.yaml</figcaption></figure>
 <figure><img src="assets/figures/mobile/driver/version.png" alt="Driver app: the version and build number in pubspec.yaml" /><figcaption>Figure 53: Driver app: the version and build number in pubspec.yaml</figcaption></figure>
 <h4 id="mobile-setup-114-app-icon-and-splash-screen">11.4 App icon and splash screen</h4>
@@ -2737,7 +2758,7 @@ flutter run -d emulator-5560
 <p>Use your own device ID from <code>flutter devices</code>. With a single device connected, <code>flutter run</code> is enough. On a phone over USB, add the backend address as described in 9.3.</p>
 </li>
 <li>
-<p>Give the emulator a location: click <strong>⋯</strong> (Extended controls) on the emulator's side bar, open <strong>Location</strong>, pick a point and click <strong>Set location</strong>. Without a location, the home map shows the whole world, and after 20 seconds the pickup line says the location isn't available.</p>
+<p>Give the emulator a location: click <strong>⋯</strong> (Extended controls) on the emulator's side bar, open <strong>Location</strong>, pick a point and click <strong>Set location</strong>. Without a location, the home map shows the whole world; the app then offers <strong>Set pickup by hand</strong> and <strong>Try again</strong>.</p>
 </li>
 </ol>
 <p>While <code>flutter run</code> is running, press <code>r</code> to hot reload, <code>R</code> to hot restart and <code>q</code> to quit. In Android Studio, choose the device in the toolbar and click <strong>Run</strong> (5.8).</p>
@@ -2800,7 +2821,7 @@ keyPassword=YOUR_KEYSTORE_PASSWORD
 </code></pre>
 <p>On Windows, run <code>gradlew signingReport</code>. If <code>android/gradlew</code> is missing, run <code>flutter build apk --config-only</code> once in the app's folder: it creates it. Under <code>&gt; Task :app:signingReport</code>, the <code>release</code> variant must show <code>Config: release</code>, your keystore and the <code>upload</code> alias:</p>
 <ul>
-<li><code>Config: debug</code> means Gradle didn't find <code>key.properties</code>.</li>
+<li><code>Config: debug</code> means Gradle didn't find <code>key.properties</code>. A release build then stops with an error; to test one with the debug key, add <code>--android-project-arg=allowDebugSigning=true</code>.</li>
 <li>An <code>Error:</code> line, such as <code>keystore password was incorrect</code>, means a wrong password or path. The report still ends with <code>BUILD SUCCESSFUL</code>, so read the <code>release</code> block.</li>
 </ul>
 <figure><img src="assets/figures/mobile/rider/android-signing-report.png" alt="Rider app: the signing report shows the release variant signed with your upload key" /><figcaption>Figure 60: Rider app: the signing report shows the release variant signed with your upload key</figcaption></figure>
@@ -2811,7 +2832,7 @@ keyPassword=YOUR_KEYSTORE_PASSWORD
 // …
 buildTypes {
     release {
-        // Without android/key.properties this falls back to the debug key: fine for testing, but Play rejects it.
+        // The debug key only when asked for (-PallowDebugSigning), e.g. to test a release build: Play rejects it.
         signingConfig = signingConfigs.findByName(&quot;release&quot;) ?: signingConfigs.getByName(&quot;debug&quot;)
     }
 }
@@ -3094,7 +3115,7 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://your-domain.com
 <li>Check each file's IDs: <code>package_name</code> in <code>google-services.json</code> must equal <code>applicationId</code>, and <code>BUNDLE_ID</code> in <code>GoogleService-Info.plist</code> must equal the Xcode bundle identifier.</li>
 <li>The debug console prints <code>RideX: Firebase not configured (…); push and live updates are off.</code>: the build has no Firebase files, or a file belongs to another app. After adding or replacing one, stop the app and run it again; a hot restart doesn't pick it up.</li>
 <li><strong>Sign-in shows &quot;We could not verify your number&quot;</strong> and the debug console prints <code>RideX: Firebase phone sign-in is selected in the admin panel, but this app has no Firebase configuration files.</code>: add the Firebase files to both apps (10.1, 10.2), or set <strong>Send sign-in codes with</strong> back to Twilio (<a href="#deployment-sign-in-codes-with-firebase-phone-auth-optional">Sign-in codes with Firebase Phone Auth</a>).</li>
-<li><strong>No push on iOS:</strong> the console shows <code>no valid &quot;aps-environment&quot; entitlement string found for application</code> until you add the Push Notifications capability. Also check that the APNs key is uploaded to Firebase (10.2). Without a push token, notifications still appear in the app's inbox.</li>
+<li><strong>No push on iOS:</strong> the console shows <code>no valid &quot;aps-environment&quot; entitlement string found for application</code> when the build lacks the Push Notifications capability (7.7). Also check that the APNs key is uploaded to Firebase (10.2). Without a push token, notifications still appear in the app's inbox.</li>
 <li><strong>Live updates stop, or Firebase sign-in codes fail, after you enforce App Check:</strong> that build isn't verified. Debug builds need a registered debug token, and release builds need Play Integrity or App Attest set up (10.3). <strong>Security → App Check → APIs</strong> shows how many requests were refused.</li>
 <li>The debug console prints <code>RideX: App Check not started (…); Firebase requests go without its token.</code>: the App Check plugin isn't in the running build. Stop the app and run it again, because a hot restart doesn't load new plugins (on iOS, run <code>pod install</code> first). Until App Check is enforced, the app works the same either way.</li>
 <li><strong>App Check shows your release builds as unverified:</strong> on Android, check that the Play Integrity API is linked to your Firebase project and that the SHA-256 of Google Play's app signing key is added, and test with a build installed from Google Play, such as an internal testing track. On iOS, check the App Attest capability, its <code>production</code> environment, and that the DeviceCheck key and your Team ID are in Firebase (10.3). Don't enforce App Check until your release builds show up as verified.</li>
@@ -3312,11 +3333,12 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://your-domain.com
 </code></pre>
 <h4 id="rider-app-ios-push-notifications">iOS Push Notifications</h4>
 <p>iOS push notifications additionally require a <strong>paid Apple Developer team</strong>.</p>
+<p><code>ios/Runner/Runner.entitlements</code> already asks for <strong>Push Notifications</strong>, <strong>Sign in with Apple</strong> and <strong>App Attest</strong>. Signing needs a paid team; to build with a free team, remove these three entries from that file.</p>
 <p>In Xcode:</p>
 <ol>
 <li>Open the <code>Runner</code> target.</li>
-<li>Go to <strong>Signing &amp; Capabilities</strong>.</li>
-<li>Add <strong>Push Notifications</strong>.</li>
+<li>Go to <strong>Signing &amp; Capabilities</strong> and choose your team.</li>
+<li>Check that the three capabilities show no signing error.</li>
 <li>Upload an APNs key in the Firebase Console under:
 <strong>Project settings → Cloud Messaging</strong></li>
 </ol>
@@ -3345,7 +3367,7 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://your-domain.com
 <p><strong>Android:</strong> in the Google Play Console, open the app, go to <strong>Release → App integrity → Play Integrity API</strong> and click <strong>Link Cloud project</strong> to link your Firebase project. In Firebase, add the SHA-256 fingerprint of Google Play's app signing key to the Android app (<strong>Project settings → Your apps</strong>), then register it under <strong>Security → App Check → Apps</strong> with <strong>Play Integrity</strong>.</p>
 </li>
 <li>
-<p><strong>iOS</strong> (paid Apple Developer team): in Xcode, add <strong>App Attest</strong> under <strong>Runner → Signing &amp; Capabilities</strong>, then set <strong>App Attest Environment</strong> to <code>production</code> in <code>Runner/Runner.entitlements</code>. Create a <strong>DeviceCheck</strong> key in your Apple Developer account (<strong>Certificates, Identifiers &amp; Profiles → Keys → +</strong>). In Firebase, enter your Team ID in the iOS app's settings, then register the app under <strong>Security → App Check → Apps</strong> with <strong>App Attest</strong> and with <strong>DeviceCheck</strong> (the <code>.p8</code> key and its Key ID).</p>
+<p><strong>iOS</strong> (paid Apple Developer team): the <strong>App Attest</strong> capability is already set (environment <code>production</code>). Create a <strong>DeviceCheck</strong> key in your Apple Developer account (<strong>Certificates, Identifiers &amp; Profiles → Keys → +</strong>). In Firebase, enter your Team ID in the iOS app's settings, then register the app under <strong>Security → App Check → Apps</strong> with <strong>App Attest</strong> and with <strong>DeviceCheck</strong> (the <code>.p8</code> key and its Key ID).</p>
 </li>
 <li>
 <p><strong>Debug builds:</strong> make a token with <code>uuidgen</code>, add it under <strong>Security → App Check → Apps → ⋮ → Manage debug tokens</strong>, and pass it when you run:</p>
@@ -3399,7 +3421,7 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://your-domain.com
 </table>
 <p><code>FIREBASE_ENCODED_APP_ID</code> is required for Firebase phone authentication when push notifications are not configured.</p>
 <h4 id="rider-app-sign-in-with-apple">Sign in with Apple</h4>
-<p>Also enable the Apple capability in:</p>
+<p>The <strong>Sign in with Apple</strong> capability is already in <code>Runner.entitlements</code>; check that it shows without errors in:</p>
 <p><strong>Xcode → Runner → Signing &amp; Capabilities</strong></p>
 <hr />
 <h3 id="rider-app-6-run-the-application">6. Run the Application</h3>
@@ -3410,7 +3432,7 @@ Code:  123456
 <p>Then start the application:</p>
 <pre><code class="language-bash">flutter run
 </code></pre>
-<p>On a simulator or emulator, set a location first (iOS Simulator: <strong>Features → Location → Custom Location…</strong>; Android emulator: <strong>Extended controls → Location</strong>). Without one the home map stays zoomed out to the whole world, and after 20 seconds the pickup line says the location isn't available; tap it to try again.</p>
+<p>On a simulator or emulator, set a location first (iOS Simulator: <strong>Features → Location → Custom Location…</strong>; Android emulator: <strong>Extended controls → Location</strong>). Without one the home map stays zoomed out to the whole world, and the app then shows what is wrong, with <strong>Set pickup by hand</strong> and <strong>Try again</strong> (and <strong>Open settings</strong> when location is off).</p>
 <hr />
 <h1>📦 Release Builds</h1>
 <p>Before creating a production build, complete the following steps.</p>
@@ -3424,7 +3446,7 @@ Code:  123456
 <p>Then fill in your upload keystore configuration.</p>
 <p>The file is gitignored.</p>
 <blockquote>
-<p><strong>Important:</strong> Without a production upload keystore, release builds are signed with the debug key, which Google Play rejects.</p>
+<p><strong>Important:</strong> Without <code>android/key.properties</code> a release build stops with an error. To test a release build with the debug key (Google Play rejects it), add <code>--android-project-arg=allowDebugSigning=true</code>.</p>
 </blockquote>
 <hr />
 <h3 id="rider-app-2-build-android-ios-releases">2. Build Android &amp; iOS Releases</h3>
@@ -3463,6 +3485,11 @@ Code:  123456
 <pre><code class="language-bash">--dart-define=API_CERT_PINS=&lt;primary&gt;,&lt;backup&gt;
 </code></pre>
 <p>For implementation details, see <strong>Certificate pinning</strong> in the backend's <code>DEPLOYMENT.md</code>.</p>
+<hr />
+<h4 id="rider-app-payment-page-hosts">Payment page hosts</h4>
+<p>The in-app payment page opens only on your API's host and the built-in payment gateway hosts. If a gateway serves it from another domain (e.g. a Stripe custom domain), add that host:</p>
+<pre><code class="language-bash">--dart-define=PAYMENT_HOSTS=pay.example.com
+</code></pre>
 <hr />
 <h3 id="rider-app-4-optional-device-security-checks">4. Optional Device Security Checks</h3>
 <p>For full freeRASP device-security checks, configure:</p>
@@ -3763,6 +3790,7 @@ APPLE_CLIENT_IDS
 </ol>
 <p>Emergency contacts can be managed from:</p>
 <p><strong>Safety</strong></p>
+<p>A new contact or number is confirmed with a code texted to it, and receives nothing until then.</p>
 <p>Contacts with <strong>Share my trips automatically</strong> enabled receive the live trip link by SMS whenever a trip starts.</p>
 <hr />
 <h3 id="rider-app-during-a-trip">During a Trip</h3>
@@ -3777,7 +3805,7 @@ APPLE_CLIENT_IDS
 <li>Cancel the ride</li>
 <li>Report a driver who never arrives</li>
 </ul>
-<p>The cancel sheet shows the cancellation fee, or how long cancelling stays free after the driver accepts (a live countdown).</p>
+<p>Cancelling asks for a reason and then a confirmation. Both show the cancellation fee, or how long cancelling stays free after the driver accepts (a live countdown).</p>
 <p>When the driver still hasn't arrived a set time after accepting (15 minutes by default, <strong>Admin → Settings → Rides &amp; pricing → Waiting &amp; no-shows</strong>), the tracking screen shows <strong>Driver hasn't arrived?</strong>. Reporting it sends the ride to another driver; the late driver is not offered it again.</p>
 <hr />
 <h3 id="rider-app-after-a-trip">After a Trip</h3>
@@ -3869,7 +3897,7 @@ APPLE_CLIENT_IDS
 <li>Apple</li>
 </ul>
 <p>Apple Sign-In is available on iPhone only.</p>
-<p>A Google or Apple registration also requires a verified phone number before the account can proceed.</p>
+<p>A Google or Apple registration opens the app without a phone number. While <strong>Require a verified phone to book a ride</strong> is on (Admin → Settings → Social sign-in), the app asks for one at the first booking.</p>
 <hr />
 <h1>👤 Account Management</h1>
 <p>From:</p>
@@ -4464,7 +4492,7 @@ flutter run \
 <p>Then configure your upload keystore.</p>
 <p>The file is gitignored.</p>
 <blockquote>
-<p><strong>Important:</strong> Without a production upload keystore, release builds are signed with the debug key, which Google Play rejects.</p>
+<p><strong>Important:</strong> Without <code>android/key.properties</code> a release build stops with an error. To test a release build with the debug key (Google Play rejects it), add <code>--android-project-arg=allowDebugSigning=true</code>.</p>
 </blockquote>
 <hr />
 <h3 id="driver-app-2-build-production-applications">2. Build Production Applications</h3>
@@ -4504,6 +4532,14 @@ flutter run \
 <pre><code class="language-bash">--dart-define=API_CERT_PINS=&lt;primary&gt;,&lt;backup&gt;
 </code></pre>
 <p>See <strong>Certificate pinning</strong> in the backend's <code>DEPLOYMENT.md</code> for details.</p>
+<hr />
+<h4 id="driver-app-payment-page-hosts">Payment page hosts</h4>
+<p>The in-app payment page opens only on your API's host and the built-in payment gateway hosts. If a gateway serves it from another domain (e.g. a Stripe custom domain), add that host:</p>
+<pre><code class="language-bash">--dart-define=PAYMENT_HOSTS=pay.example.com
+</code></pre>
+<hr />
+<h4 id="driver-app-ride-request-tone">Ride request tone</h4>
+<p>To change the tone, edit <code>tool/offer_tone.py</code> and run <code>python3 tool/offer_tone.py</code> on a Mac: it rewrites <code>android/app/src/main/res/raw/offer.wav</code> and <code>ios/Runner/offer.caf</code>.</p>
 <hr />
 <h3 id="driver-app-4-optional-device-security-checks">4. Optional Device Security Checks</h3>
 <p>For complete freeRASP checks, configure:</p>
@@ -4776,11 +4812,14 @@ Rate rider
 <p>It:</p>
 <ol>
 <li>Alerts the safety team.</li>
+<li>Sends emergency contacts a live trip link.</li>
 <li>Offers the local emergency number.</li>
 </ol>
+<p>Drivers manage their emergency contacts in the app. A new contact or number is confirmed with a code texted to it, and receives nothing until then.</p>
 <hr />
 <h1>❌ Trip Cancellation</h1>
 <p>Drivers can cancel using configured driver cancellation reasons.</p>
+<p>With Google or Apple sign-in, a driver needs no phone number until applying: while <strong>Require a verified phone to become a driver</strong> is on (Admin → Settings → Social sign-in), onboarding asks for a verified one.</p>
 <p>A rider no-show can also be reported after the free waiting period.</p>
 <hr />
 <h1>🚗 My Vehicles</h1>
@@ -5377,7 +5416,7 @@ flutter test
                 <span class="badge">public</span>            </div>
             <p>Texts a sign-in or phone-change code and returns its lifetime; refused when sign-in runs on Firebase Phone Auth instead.</p>
 <ul>
-<li><code>country_code</code> <strong>required</strong> · string, regex:/^+\d{1,4}$/</li>
+<li><code>country_code</code> <strong>required</strong> · string, callingcode</li>
 <li><code>phone</code> <strong>required</strong> · string, regex:/^\d{5,14}$/</li>
 <li><code>purpose</code> · in:&quot;login&quot;,&quot;change_phone&quot;</li>
 </ul>
@@ -5390,7 +5429,7 @@ flutter test
                 <span class="badge">public</span>            </div>
             <p>Checks the texted code, then signs in or creates the account; wrong, expired or over-tried codes and blocked accounts are refused.</p>
 <ul>
-<li><code>country_code</code> <strong>required</strong> · string, regex:/^+\d{1,4}$/</li>
+<li><code>country_code</code> <strong>required</strong> · string, callingcode</li>
 <li><code>phone</code> <strong>required</strong> · string, regex:/^\d{5,14}$/</li>
 <li><code>user_type</code> <strong>required</strong> · in:&quot;rider&quot;,&quot;driver&quot;</li>
 <li><code>referral_code</code> · string, max:20, exists:users,referral_code,user_type,&quot;NULL&quot;,deleted_at,&quot;NULL&quot;</li>
@@ -5409,7 +5448,7 @@ flutter test
                 <span class="badge">public</span>            </div>
             <p>Signs in or signs up with a Firebase Phone Auth ID token; refuses a phone number that differs from the one Firebase verified.</p>
 <ul>
-<li><code>country_code</code> <strong>required</strong> · string, regex:/^+\d{1,4}$/</li>
+<li><code>country_code</code> <strong>required</strong> · string, callingcode</li>
 <li><code>phone</code> <strong>required</strong> · string, regex:/^\d{5,14}$/</li>
 <li><code>user_type</code> <strong>required</strong> · in:&quot;rider&quot;,&quot;driver&quot;</li>
 <li><code>referral_code</code> · string, max:20, exists:users,referral_code,user_type,&quot;NULL&quot;,deleted_at,&quot;NULL&quot;</li>
@@ -5436,6 +5475,7 @@ flutter test
 <li><code>app_version</code> · string, max:20</li>
 <li><code>provider</code> <strong>required</strong> · in:&quot;google&quot;,&quot;apple&quot;</li>
 <li><code>id_token</code> <strong>required</strong> · string, max:4096</li>
+<li><code>nonce</code> · string, max:255</li>
 <li><code>name</code> · string, max:100</li>
 </ul>
 
@@ -5509,7 +5549,7 @@ flutter test
                             </div>
             <p>Add a phone (social sign-ups) or change it. Ownership proven by OTP or Firebase token.</p>
 <ul>
-<li><code>country_code</code> <strong>required</strong> · string, regex:/^+\d{1,4}$/</li>
+<li><code>country_code</code> <strong>required</strong> · string, callingcode</li>
 <li><code>phone</code> <strong>required</strong> · string, regex:/^\d{5,14}$/</li>
 <li><code>code</code> · required_without:firebase_id_token, string, regex:/^\d{4,8}$/</li>
 <li><code>firebase_id_token</code> · required_without:code, string, max:4096</li>
@@ -5940,7 +5980,7 @@ or unpaid dues. With an optional Idempotency-Key header, a retry answers 200 wit
                 <span class="method method-post">POST</span>
                 <code>/api/v1/rider/rides/:ride/tip</code>
                             </div>
-            <p>Wallet tips are sent at once; card / online tips return a checkout page to open.</p>
+            <p>Wallet tips are sent at once; card / online tips return a checkout page. With an optional Idempotency-Key, a retry answers 200.</p>
 <ul>
 <li><code>amount</code> <strong>required</strong> · numeric, min:0.01</li>
 <li><code>method</code> <strong>required</strong> · in:&quot;wallet&quot;,&quot;card&quot;,&quot;online&quot;</li>
@@ -5983,6 +6023,17 @@ or unpaid dues. With an optional Idempotency-Key header, a retry answers 200 wit
             <p>The rider contests the no-show fee charged on their ride; the support team reviews it.</p>
 <ul>
 <li><code>reason</code> <strong>required</strong> · string, max:500</li>
+</ul>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/rider/rides/:ride/toll-report</code>
+                            </div>
+            <p>The rider questions the toll on their completed ride; an admin then refunds or rejects it.</p>
+<ul>
+<li><code>note</code> · string, max:500</li>
 </ul>
 
         </div>
@@ -6100,6 +6151,25 @@ or unpaid dues. With an optional Idempotency-Key header, a retry answers 200 wit
                 <code>/api/v1/rider/emergency-contacts/:emergency_contact</code>
                             </div>
             <p>Removes one of the rider's own contacts; 404 for anyone else's.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/rider/emergency-contacts/:emergency_contact/send-code</code>
+                            </div>
+            <p>Texts a new code to an unverified contact; refused when verified, over the send limits or SMS can't go out.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/rider/emergency-contacts/:emergency_contact/verify</code>
+                            </div>
+            <p>Verifies the contact with the code they received; an already verified one is returned unchanged.</p>
+<ul>
+<li><code>code</code> <strong>required</strong> · string, max:10</li>
+</ul>
 
         </div>
         <h3 id="api-rider-payments">Rider › Payments</h3>
@@ -6236,6 +6306,58 @@ or unpaid dues. With an optional Idempotency-Key header, a retry answers 200 wit
 </ul>
 
         </div>
+        <h3 id="api-driver-emergency-contacts">Driver › Emergency contacts</h3>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-get">GET</span>
+                <code>/api/v1/driver/emergency-contacts</code>
+                            </div>
+            <p>The rider's emergency contacts, by name.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/driver/emergency-contacts</code>
+                            </div>
+            <p>Adds an emergency contact; refused once the rider has the maximum allowed in the safety settings.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-put">PUT</span>
+                <code>/api/v1/driver/emergency-contacts/:emergency_contact</code>
+                            </div>
+            <p>Edits one of the rider's own contacts; 404 for anyone else's.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-delete">DELETE</span>
+                <code>/api/v1/driver/emergency-contacts/:emergency_contact</code>
+                            </div>
+            <p>Removes one of the rider's own contacts; 404 for anyone else's.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/driver/emergency-contacts/:emergency_contact/send-code</code>
+                            </div>
+            <p>Texts a new code to an unverified contact; refused when verified, over the send limits or SMS can't go out.</p>
+
+        </div>
+            <div class="endpoint">
+            <div class="endpoint-head">
+                <span class="method method-post">POST</span>
+                <code>/api/v1/driver/emergency-contacts/:emergency_contact/verify</code>
+                            </div>
+            <p>Verifies the contact with the code they received; an already verified one is returned unchanged.</p>
+<ul>
+<li><code>code</code> <strong>required</strong> · string, max:10</li>
+</ul>
+
+        </div>
         <h3 id="api-driver-vehicles">Driver › Vehicles</h3>
             <div class="endpoint">
             <div class="endpoint-head">
@@ -6311,7 +6433,7 @@ or unpaid dues. With an optional Idempotency-Key header, a retry answers 200 wit
                 <span class="method method-get">GET</span>
                 <code>/api/v1/driver/home</code>
                             </div>
-            <p>Everything the driver home screen needs: online state, today's totals, rating, wallet, vehicle, active ride, open offer and destination.</p>
+            <p>Everything the driver home screen needs: online state, today's totals, rating, wallet, vehicle, active ride, uncollected cash trip, open offer and destination.</p>
 
         </div>
         <h3 id="api-driver-status">Driver › Status</h3>
@@ -8065,11 +8187,13 @@ English, Arabic (right-to-left), Spanish, French and Bengali, in both apps, API 
 <p><strong>Can both apps use the same upload keystore?</strong><br />
 Yes. Each app's <code>android/key.properties</code> can point to the same keystore (<a href="#mobile-setup-134-create-an-upload-keystore">13.4 Create an upload keystore</a>).</p>
 <p><strong>How do I install an update?</strong><br />
-Follow <a href="#deployment-6-updating">Updating</a>: it keeps your <code>.env</code> and <code>storage/</code>, then runs the new migrations. For 1.0.1, see <a href="#deployment-upgrading-from-100-to-101">Upgrading from 1.0.0 to 1.0.1</a>.</p>
+Follow <a href="#deployment-6-updating">Updating</a>: it keeps your <code>.env</code> and <code>storage/</code>, then runs the new migrations. For 1.0.2, see <a href="#deployment-upgrading-from-101-to-102">Upgrading from 1.0.1 to 1.0.2</a>.</p>
 <p><strong>Does 1.0.1 charge anything new by default?</strong><br />
 No. The rider no-show fee stays the fare plan's cancellation fee as before, the driver no-show penalty is 0, there are no fixed zone fares until you add them, and dispatch keeps its nearest-first order (<a href="#deployment-upgrading-from-100-to-101">Upgrading from 1.0.0 to 1.0.1</a>).</p>
 <p><strong>Do my 1.0.0 apps still work with a 1.0.1 server?</strong><br />
 Yes. The API only gained fields. Publish the 1.0.1 apps to give riders and drivers the new options (people and bags, no-show reports and disputes).</p>
+<p><strong>Do my 1.0.1 apps still work with a 1.0.2 server?</strong><br />
+Publish the 1.0.2 apps with the update: older apps can't enter the code that verifies a new emergency contact, so that contact gets no SOS or trip-share texts, and they have no toll reports (<a href="#deployment-upgrading-from-101-to-102">Upgrading from 1.0.1 to 1.0.2</a>).</p>
 <p><strong>Why does a driver on Android get no location after declining Google's &quot;Location Accuracy&quot; prompt?</strong><br />
 Since 1.0.1 they do: the apps fall back to the phone's own GPS. On older builds, the driver had to accept the prompt or turn on Location Accuracy in the phone's location settings.</p>
 
@@ -8094,7 +8218,7 @@ Since 1.0.1 they do: the apps fall back to the phone's own GPS. On older builds,
             </main>
     <footer>
         <span>© 2026 Coder-Camp App. All rights reserved.</span>
-        <span>RideX documentation · v1.0.1</span>
+        <span>RideX documentation · v1.0.2</span>
     </footer>
 </div>
 <a class="to-top" href="#top" aria-label="Back to top">↑</a>
