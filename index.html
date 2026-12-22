@@ -1283,6 +1283,7 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://api.yourdomain.co
 # replace the code, keeping .env and storage/
 composer install --no-dev --optimize-autoloader   # the PHP packages (vendor/)
 npm ci &amp;&amp; npm run build                           # the admin panel's CSS and JS (public/build/)
+php artisan optimize:clear                        # drops the old version's cached config before migrating
 php artisan migrate --force
 php artisan optimize
 php artisan queue:restart
@@ -1368,6 +1369,14 @@ php artisan queue:restart
 <tr>
 <td>Uploaded photos or documents return 404</td>
 <td>Run <code>php artisan storage:link</code>. If the host disables symlinks, run <code>ln -s ../storage/app/public public/storage</code> in the backend folder.</td>
+</tr>
+<tr>
+<td><code>php artisan migrate</code> after an update fails with <code>Undefined array key &quot;…&quot;</code> in <code>SettingSeeder.php</code></td>
+<td>The previous version's config is still cached. Run <code>php artisan optimize:clear</code>, then <code>php artisan migrate --force</code> again.</td>
+</tr>
+<tr>
+<td>The cron entries exist, but scheduled tasks and queued jobs never run (for example <code>ridex:confirm-payments</code>)</td>
+<td>On some cPanel hosts the plain <code>php</code> in cron is the CGI build, which ignores <code>artisan</code> commands. Use the full path of the PHP 8.4 command-line binary in both cron lines, for example <code>/opt/cpanel/ea-php84/root/usr/bin/php artisan schedule:run</code>.</td>
 </tr>
 <tr>
 <td><code>.env</code> changes have no effect</td>
